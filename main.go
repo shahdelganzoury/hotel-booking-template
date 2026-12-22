@@ -5,10 +5,8 @@ import (
 	"net/http"
 )
 
-// Owner: Persistence & Server
-
 // handleHealth handles GET /api/health.
-// Used to verify the server is running and by the Admin/Status screen.
+// Used to verify the server is running and by the frontend status badge.
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -25,12 +23,10 @@ func main() {
 	// API routes — every route points to a named handler function.
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/api/rooms", store.handleRooms)
-	// Level 1 TODO (Room Management): register "/api/rooms/" for single-room lookup (e.g. GET /api/rooms/101).
 	mux.HandleFunc("/api/bookings", store.handleBookings)
 	mux.HandleFunc("/api/bookings/", store.handleBookingByID)
 
-	// Serve the frontend from ./static so the browser can open http://localhost:8080
-	// without running a separate frontend server.
+	// Serve the frontend from ./static on the same localhost:8080 server (no CORS issues).
 	mux.Handle("/", http.FileServer(http.Dir("static")))
 
 	addr := ":8080"

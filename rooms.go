@@ -2,32 +2,36 @@ package main
 
 import "net/http"
 
-// Owner: Room Management
-
-// defaultRooms returns starter rooms so the API works on first run.
-// Level 1 TODO: expand this list with more room types and prices.
+// defaultRooms returns 5 starter rooms so the API works out of the box.
 func defaultRooms() []Room {
 	return []Room{
 		{Number: 101, Type: "Single", Price: 50, Available: true},
-		{Number: 102, Type: "Double", Price: 85, Available: true},
-		{Number: 201, Type: "Suite", Price: 150, Available: false},
+		{Number: 102, Type: "Single", Price: 55, Available: true},
+		{Number: 201, Type: "Double", Price: 85, Available: true},
+		{Number: 202, Type: "Double", Price: 90, Available: false},
+		{Number: 301, Type: "Suite", Price: 150, Available: true},
 	}
 }
 
+// findRoom returns a pointer to the matching room in s.Rooms, or nil if not found.
+// Notice it returns `&s.Rooms[i]` (a pointer) so changing `room.Available` updates the real slice!
+func (s *Store) findRoom(number int) *Room {
+	for i := range s.Rooms {
+		if s.Rooms[i].Number == number {
+			return &s.Rooms[i]
+		}
+	}
+	return nil
+}
+
 // handleRooms handles GET /api/rooms.
-// Working example: read this carefully before writing the other handlers.
 //
-// Level 1 TODOs:
-// 1. Support filtering by availability: GET /api/rooms?available=true (or false).
-//    - Hint: use `r.URL.Query().Get("available")` and `strconv.ParseBool(...)`
-//    - Error handling: what if someone passes `?available=maybe`? Return 400 Bad Request!
-//    - Watch out: initialize your filtered slice as `[]Room{}` (not `var filtered []Room`),
-//      otherwise an empty result becomes `null` in JSON instead of `[]` and breaks the frontend.
-// 2. Add `handleRoomByNumber` for GET /api/rooms/{number} (and wire "/api/rooms/" in main.go).
-//    - Hint: use `strings.TrimPrefix(r.URL.Path, "/api/rooms/")` and `strconv.Atoi(...)`
-//    - Error handling: return 400 if the number isn't a valid integer, and 404 if no room matches.
-// 3. Add a helper `findRoom(number int) *Room` returning `&s.Rooms[i]` (a pointer, not a copy!)
-//    so bookings.go can flip `room.Available` when booking or cancelling.
+// TODO #3 (Filter by availability):
+// Support `GET /api/rooms?available=true` (and `false`).
+// - Hint: use `r.URL.Query().Get("available")` and `strconv.ParseBool(...)`
+// - Error handling: if `available` is not "true" or "false" (e.g. `?available=maybe`), return 400 Bad Request.
+// - Watch out: start with `filtered := []Room{}` (not `var filtered []Room`) so an empty list
+//   encodes as `[]` in JSON instead of `null`.
 func (s *Store) handleRooms(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")

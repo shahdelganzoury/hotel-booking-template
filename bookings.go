@@ -2,20 +2,32 @@ package main
 
 import "net/http"
 
-// Owner: Guest & Booking Management
+// findBooking returns a pointer to the matching booking in s.Bookings, or nil if not found.
+func (s *Store) findBooking(id string) *Booking {
+	for i := range s.Bookings {
+		if s.Bookings[i].ID == id {
+			return &s.Bookings[i]
+		}
+	}
+	return nil
+}
 
-// handleBookings handles collection routes for /api/bookings.
+// handleBookings handles POST /api/bookings.
 //
-// Level 2 TODO (POST /api/bookings):
-// 1. Decode the JSON request body into a struct using `json.NewDecoder(r.Body).Decode(&req)`.
-//    - Error handling: if Decode returns an error, return 400 Bad Request (do not ignore it!).
-//    - Search: "golang json.NewDecoder r.Body error handling"
-// 2. Validate guest name and dates using helpers from validation.go (400 on bad input).
-// 3. Find the room: return 404 if it doesn't exist, 409 Conflict if it isn't available.
-// 4. Generate a booking ID (e.g. `fmt.Sprintf("BK-%03d", len(s.Bookings)+1)`),
-//    calculate TotalPrice, set Status to "confirmed", mark room.Available = false,
-//    append to s.Bookings, and call s.Save() (return 500 if Save fails).
-// 5. Return 201 Created (`http.StatusCreated`) with the new Booking.
+// TODO #4 (Create a booking):
+// 1. Decode JSON body into `var req BookingRequest` using `readJSON(r, &req)`.
+//    If it fails (empty/broken JSON or wrong types), return 400 Bad Request.
+// 2. Validate with `nights, err := validateBooking(req)` -> 400 Bad Request on error.
+// 3. Look up room with `s.findRoom(req.RoomNumber)`:
+//    - nil -> 404 Not Found ("room not found")
+//    - !room.Available -> 409 Conflict ("room is not available")
+// 4. Create the Booking:
+//    - ID: `fmt.Sprintf("BK-%03d", len(s.Bookings)+1)`
+//    - TotalPrice: `nights * room.Price`
+//    - Status: `"confirmed"`
+// 5. Set `room.Available = false`, append booking to `s.Bookings`, and call `s.Save()`
+//    (return 500 Internal Server Error if Save fails).
+// 6. Return `201 Created` (`http.StatusCreated`) with the new Booking.
 func (s *Store) handleBookings(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodPost:
@@ -25,18 +37,19 @@ func (s *Store) handleBookings(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleBookingByID handles single-booking routes for /api/bookings/{id}.
+// handleBookingByID handles GET and DELETE /api/bookings/{id}.
 //
-// Hint: extract the ID with `strings.TrimPrefix(r.URL.Path, "/api/bookings/")`.
-// Error handling: if the ID is empty, return 400 Bad Request. If not found, return 404 Not Found.
+// Hint: extract the ID with `id := strings.TrimPrefix(r.URL.Path, "/api/bookings/")`.
+// Return 400 if `id == ""`, and 404 if `s.findBooking(id) == nil`.
 //
-// Level 2 TODO (GET /api/bookings/{id}):
-// - Find and return the booking as JSON (200 OK), or 404 if not found.
+// TODO #5 (Look up a booking — GET /api/bookings/{id}):
+// - Return `200 OK` with the found booking as JSON.
 //
-// Level 3 TODO (DELETE /api/bookings/{id}):
-// - If the booking is already cancelled, return 409 Conflict (do not cancel it twice).
-// - Mark booking.Status = "cancelled", find its room and set room.Available = true,
-//   call s.Save() (handle any save error!), and return 200 OK with the updated booking.
+// TODO #6 (Cancel a booking — DELETE /api/bookings/{id}):
+// - If `booking.Status == "cancelled"`, return 409 Conflict ("booking is already cancelled").
+// - Set `booking.Status = "cancelled"`, find its room with `s.findRoom(booking.RoomNumber)`
+//   and set `room.Available = true`.
+// - Call `s.Save()` (return 500 if Save fails), then return `200 OK` with the updated booking.
 func (s *Store) handleBookingByID(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
