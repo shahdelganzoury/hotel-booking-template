@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Booking System</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 0.75rem; }
+    section { margin: 2rem 0; padding: 1rem; border: 1px dashed #bbb; border-radius: 6px; }
+    .badge { font-size: 0.85rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #eee; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hotel Booking System</h1>
+    <span id="server-status" class="badge">Checking server...</span>
+  </header>
+
+  <!-- Each teammate replaces their section below with their AI-prompted UI -->
+  <section id="rooms-section">
+    <h2>1. Rooms (Room Management Owner)</h2>
+    <p>Starter check: <span id="rooms-preview">Loading...</span></p>
+  </section>
+
+  <section id="booking-section">
+    <h2>2. Book &amp; Look Up (Guest &amp; Booking Owner)</h2>
+    <p>TODO: replace with your AI-prompted booking form and lookup/cancel UI.</p>
+  </section>
+
+  <section id="pricing-section">
+    <h2>3. Pricing &amp; Errors (Pricing &amp; Validation Owner)</h2>
+    <p>TODO: integrate price breakdown and API error display.</p>
+  </section>
+
+  <section id="admin-section">
+    <h2>4. Server Status / Admin (Persistence &amp; Server Owner)</h2>
+    <p>TODO: replace with your AI-prompted status/admin view.</p>
+  </section>
+
+  <script>
+    // Starter example showing how this page talks to your Go backend.
+    fetch("/api/health")
+      .then((res) => res.json())
+      .then((data) => {
+        document.getElementById("server-status").textContent = "API: " + data.status;
+      })
+      .catch(() => {
+        document.getElementById("server-status").textContent = "API: unreachable";
+      });
+
+    fetch("/api/rooms")
+      .then((res) => res.json())
+      .then((rooms) => {
+        document.getElementById("rooms-preview").textContent =
+          "Loaded " + rooms.length + " rooms from GET /api/rooms.";
+      })
+      .catch(() => {
+        document.getElementById("rooms-preview").textContent = "Failed to load rooms.";
+      });
+  </script>
+</body>
+</html>
