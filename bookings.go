@@ -78,7 +78,14 @@ func (s *Store) handleBookingByID(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, booking)
 
 	case http.MethodDelete:
+		if booking.Status == "cancelled" {
+			writeError(w, http.StatusConflict, "booking is already cancelled")
+			return
+		}
 		booking.Status = "cancelled"
+		if room := s.findRoom(booking.RoomNumber); room != nil {
+			room.Available = true
+		}
 		if err := s.Save(); err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to save cancellation")
 			return
