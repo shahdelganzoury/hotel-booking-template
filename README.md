@@ -1,6 +1,6 @@
 # Hotel Booking System — Starter Template (4-Hour Bug-Fix Edition)
 
-A complete, working Go standard-library hotel booking API with **8 small, realistic bugs planted in the backend** and a plain `static/index.html` starter. Designed so **1 Go pisciner can finish in under 4 hours**.
+A Go standard-library hotel booking API with **9 small bugs** planted in the backend and a plain `static/index.html` starter. Designed so **1 Go pisciner can finish in under 4 hours**.
 
 ---
 
@@ -9,7 +9,7 @@ A complete, working Go standard-library hotel booking API with **8 small, realis
 You just learned Go — you are **not** expected to write HTTP handlers from scratch or already know HTML/CSS. Here is what you're practicing:
 
 1. **Read and understand an existing Go REST API** (`net/http`, `encoding/json`, structs, pointers, file I/O).
-2. **Find and fix 8 small, real-world backend bugs** (1–4 lines each — no writing full functions from scratch!).
+2. **Diagnose and fix 9 small backend bugs** (1–4 lines each — no writing full functions from scratch).
 3. **Prompt an AI to design and style the frontend (`static/index.html`)** while understanding the 5 small HTML/JS pieces that connect to your Go backend (Section 5).
 
 ---
@@ -19,7 +19,7 @@ You just learned Go — you are **not** expected to write HTTP handlers from scr
 ```bash
 go run .
 ```
-Open `http://localhost:8080`, or test with `curl`:
+Once you fix the first bug, open `http://localhost:8080`, or test with `curl`:
 ```bash
 curl http://localhost:8080/api/health
 curl http://localhost:8080/api/rooms
@@ -27,10 +27,10 @@ curl http://localhost:8080/api/rooms
 
 | Time | What to do |
 |---|---|
-| **0:00 – 0:30** | Read the Go files, run `go run .`, and answer the 5 check questions (Section 6). |
-| **0:30 – 1:45** | Fix **BUG #1 – BUG #8** across `storage.go`, `validation.go`, `rooms.go`, and `bookings.go`, testing each fix with `curl`. |
+| **0:00 – 0:30** | Read the Go files, try `go run .`, and answer the 5 check questions (Section 6). |
+| **0:30 – 1:45** | Hunt down and fix all **9 bugs** listed in Section 4, testing each behavior with `curl`. |
 | **1:45 – 3:30** | Prompt an AI to design `static/index.html` (rooms list, booking form, lookup/cancel, error display) and iterate against your live API. |
-| **3:30 – 4:00** | End-to-end test: book a room, try booking it again, cancel it, restart `go run .`, and verify `data/store.json` kept your data. |
+| **3:30 – 4:00** | Full test: book a room, try booking it again, cancel it, restart `go run .`, and verify `data/store.json` kept your data. |
 
 ---
 
@@ -58,25 +58,19 @@ writeJSON / writeError → Browser
 
 ---
 
-## 4. The 8 Simple Bugs to Fix (With Hints & Search Terms)
+## 4. What's Broken (9 Bugs to Find & Fix)
 
-Every endpoint is already written — you only need to fix these 8 small bugs:
+Every endpoint is already written, but the API has **9 small bugs**. Test each symptom and fix it in the matching file:
 
-1. **`storage.go` — `BUG #1` (JSON tag):** Add `` `json:"-"` `` to `Store.FilePath` so it doesn't leak into `data/store.json`.
-   - *Search:* `"golang json struct tag omit field"`
-2. **`storage.go` — `BUG #2` (Missing folder):** In `Save()`, create the parent directory before `os.WriteFile` using `os.MkdirAll(filepath.Dir(s.FilePath), 0755)`.
-   - *Search:* `"golang os.MkdirAll filepath.Dir"`
-3. **`validation.go` — `BUG #3` (Ignored encode error):** In `writeJSON`, check the error from `json.NewEncoder(w).Encode(data)` and log it with `log.Printf` instead of `_ =`.
-   - *Search:* `"golang log.Printf error"`
-4. **`validation.go` — `BUG #4` (Date order):** In `calculateNights`, reject `check_out <= check_in` using `!out.After(in)`.
-   - *Search:* `"golang time.Time After"`
-5. **`validation.go` — `BUG #5` (Empty guest name):** In `validateBooking`, reject blank names using `strings.TrimSpace(req.GuestName) == ""`.
-   - *Search:* `"golang strings.TrimSpace"`
-6. **`rooms.go` — `BUG #6` (Bad query param & `null` JSON):** In `handleRooms`, return `400 Bad Request` if `strconv.ParseBool` fails (e.g. `?available=maybe`), and change `var filtered []Room` to `filtered := []Room{}` so empty results return `[]` instead of `null`.
-   - *Search:* `"golang strconv.ParseBool"`, `"golang empty slice json null"`
-7. **`bookings.go` — `BUG #7` (Decoder error & double-booking):** In `handleBookings`, handle the error from `readJSON(r, &req)` (`400 Bad Request`) instead of `_ =`, and reject unavailable rooms (`!room.Available`) with `409 Conflict` (`http.StatusConflict`).
-   - *Search:* `"golang json.NewDecoder error"`, `"golang http.StatusConflict"`
-8. **`bookings.go` — `BUG #8` (Cancel edge cases):** In `handleBookingByID` (`DELETE`), reject already-cancelled bookings (`booking.Status == "cancelled"`) with `409 Conflict`, and free the room (`room.Available = true`) using `s.findRoom(booking.RoomNumber)` before calling `s.Save()`.
+1. **`main.go`:** Running `go run .` prints the startup message and exits immediately instead of actually serving HTTP requests on `:8080`. *(Package to check: `net/http`)*
+2. **`storage.go`:** When `data/store.json` is saved, an internal field that shouldn't be stored in JSON leaks into the file. *(Topic to search: Go JSON struct tags)*
+3. **`storage.go`:** Saving fails if the `data/` folder does not exist yet. *(Packages to check: `os`, `path/filepath`)*
+4. **`validation.go`:** `writeJSON` silently ignores errors if encoding the JSON response fails. *(Package to check: `log`)*
+5. **`validation.go`:** Booking with a check-out date on or before the check-in date is accepted and produces 0 or negative total price. *(Package to check: `time`)*
+6. **`validation.go`:** Booking with an empty or whitespace-only guest name is accepted. *(Package to check: `strings`)*
+7. **`rooms.go`:** Two issues in `handleRooms` — passing an invalid filter like `?available=maybe` doesn't return `400 Bad Request`, and an empty filter result returns `null` instead of `[]` in JSON. *(Package to check: `strconv`, Go empty slices vs `nil`)*
+8. **`bookings.go`:** Two issues in `POST /api/bookings` — sending empty or malformed JSON doesn't return `400 Bad Request`, and booking an already-unavailable room succeeds instead of returning `409 Conflict`. *(Package to check: `encoding/json`, `net/http` status codes)*
+9. **`bookings.go`:** Two issues in `DELETE /api/bookings/{id}` — cancelling an already-cancelled booking succeeds instead of returning `409 Conflict`, and cancelling a booking doesn't make the room available again.
 
 ---
 

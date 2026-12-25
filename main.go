@@ -26,12 +26,10 @@ func main() {
 	mux.HandleFunc("/api/bookings", store.handleBookings)
 	mux.HandleFunc("/api/bookings/", store.handleBookingByID)
 
-	// Serve the frontend from ./static on the same localhost:8080 server (no CORS issues).
+	// Serve the frontend from ./static on the same localhost:8080 server.
 	mux.Handle("/", http.FileServer(http.Dir("static")))
 
 	addr := ":8080"
+	_ = mux
 	log.Printf("Hotel Booking Server running at http://localhost%s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Fatal(err)
-	}
 }

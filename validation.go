@@ -8,10 +8,6 @@ import (
 )
 
 // writeJSON sends a JSON response with the given HTTP status code.
-//
-// BUG #3 (Ignored encode error):
-// The error from `Encode(data)` is silently ignored with `_ =`.
-// Check it and log it with `log.Printf(...)` if encoding fails.
 func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -29,10 +25,6 @@ func readJSON(r *http.Request, dst any) error {
 }
 
 // calculateNights parses YYYY-MM-DD dates and returns the number of nights.
-//
-// BUG #4 (Missing date order check):
-// Right now, if `check_out` is on or before `check_in`, this returns 0 or a negative number!
-// Hint: use `!out.After(in)` and return an error ("check_out must be after check_in").
 func calculateNights(checkIn, checkOut string) (int, error) {
 	in, err := time.Parse("2006-01-02", checkIn)
 	if err != nil {
@@ -46,10 +38,6 @@ func calculateNights(checkIn, checkOut string) (int, error) {
 }
 
 // validateBooking checks the booking request fields and returns the number of nights.
-//
-// BUG #5 (Empty guest name allowed):
-// Blank guest names (like "" or "   ") are currently accepted!
-// Hint: check `strings.TrimSpace(req.GuestName) == ""` and return an error.
 func validateBooking(req BookingRequest) (int, error) {
 	return calculateNights(req.CheckIn, req.CheckOut)
 }
