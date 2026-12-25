@@ -1,17 +1,16 @@
-# Hotel Booking System — Starter Template (4-Hour Edition)
+# Hotel Booking System — Starter Template (4-Hour Bug-Fix Edition)
 
-A minimal Go standard-library starter designed so **1 Go pisciner can finish the entire project in under 4 hours** (or a team of 4 even faster).
+A complete, working Go standard-library hotel booking API with **8 small, realistic bugs planted in the backend** and a plain `static/index.html` starter. Designed so **1 Go pisciner can finish in under 4 hours**.
 
 ---
 
 ## 1. Project Objectives (Read This First)
 
-You just learned Go — you are **not** expected to already know HTML or CSS. Here is what you're practicing:
+You just learned Go — you are **not** expected to write HTTP handlers from scratch or already know HTML/CSS. Here is what you're practicing:
 
-1. **Read and understand an existing Go HTTP codebase** (`net/http`, `encoding/json`, structs, pointers).
-2. **Fix real starter bugs and build the core REST API endpoints** (filtering, booking creation, lookup, cancellation, validation, and error handling).
-3. **Use AI for the frontend design while understanding how it talks to your Go server.**
-   `static/index.html` is intentionally plain. **You are encouraged to prompt an AI to design and style the UI**, as long as you understand the 5 small HTML/JS pieces that connect to your Go backend (Section 5).
+1. **Read and understand an existing Go REST API** (`net/http`, `encoding/json`, structs, pointers, file I/O).
+2. **Find and fix 8 small, real-world backend bugs** (1–4 lines each — no writing full functions from scratch!).
+3. **Prompt an AI to design and style the frontend (`static/index.html`)** while understanding the 5 small HTML/JS pieces that connect to your Go backend (Section 5).
 
 ---
 
@@ -28,11 +27,10 @@ curl http://localhost:8080/api/rooms
 
 | Time | What to do |
 |---|---|
-| **0:00 – 0:30** | Read the files, run the server, and answer the 5 check questions (Section 6). |
-| **0:30 – 1:00** | Fix **BUG #1–#3** (`storage.go`, `validation.go`) and finish **TODO #1–#3** (`validation.go`, `rooms.go`). |
-| **1:00 – 2:15** | Build **TODO #4–#6** in `bookings.go` (`POST /api/bookings`, `GET` & `DELETE /api/bookings/{id}`) and test with `curl`. |
-| **2:15 – 3:45** | Prompt an AI to design `static/index.html` against your live API and iterate until every button and error message works. |
-| **3:45 – 4:00** | Full test: book a room, look it up, cancel it, restart `go run .`, and confirm `data/store.json` kept your data. |
+| **0:00 – 0:30** | Read the Go files, run `go run .`, and answer the 5 check questions (Section 6). |
+| **0:30 – 1:45** | Fix **BUG #1 – BUG #8** across `storage.go`, `validation.go`, `rooms.go`, and `bookings.go`, testing each fix with `curl`. |
+| **1:45 – 3:30** | Prompt an AI to design `static/index.html` (rooms list, booking form, lookup/cancel, error display) and iterate against your live API. |
+| **3:30 – 4:00** | End-to-end test: book a room, try booking it again, cancel it, restart `go run .`, and verify `data/store.json` kept your data. |
 
 ---
 
@@ -60,33 +58,25 @@ writeJSON / writeError → Browser
 
 ---
 
-## 4. What's Already Built vs. Your Bugs & TODOs
+## 4. The 8 Simple Bugs to Fix (With Hints & Search Terms)
 
-**Already built for you** (read and understand how they work):
-- `main.go` — `handleHealth`, all route wiring, and `./static` file server
-- `models.go` — `Room`, `Booking`, `BookingRequest`, `ErrorResponse`
-- `rooms.go` — 5 starter rooms, `findRoom(number)` pointer helper, `GET /api/rooms`
-- `bookings.go` — `findBooking(id)` pointer helper
-- `validation.go` — `writeJSON`, `writeError`, `readJSON`, date parsing skeleton
-- `storage.go` — `Load()` and `Save()` JSON persistence
+Every endpoint is already written — you only need to fix these 8 small bugs:
 
-### 3 Starter Bugs to Fix
-1. **`storage.go` — `BUG #1`:** Add `json:"-"` to `Store.FilePath` so it doesn't get written into `data/store.json`.
-2. **`storage.go` — `BUG #2`:** In `Save()`, create the parent directory before `os.WriteFile` using `os.MkdirAll(filepath.Dir(s.FilePath), 0755)`.
-3. **`validation.go` — `BUG #3`:** In `writeJSON`, stop ignoring `Encode`'s error with `_ =` — log it with `log.Printf`.
-
-### 6 Focused TODOs (With Hints & Search Terms)
-1. **`validation.go` — `TODO #1` (`calculateNights`):** Reject `check_out <= check_in` using `out.After(in)`.
+1. **`storage.go` — `BUG #1` (JSON tag):** Add `` `json:"-"` `` to `Store.FilePath` so it doesn't leak into `data/store.json`.
+   - *Search:* `"golang json struct tag omit field"`
+2. **`storage.go` — `BUG #2` (Missing folder):** In `Save()`, create the parent directory before `os.WriteFile` using `os.MkdirAll(filepath.Dir(s.FilePath), 0755)`.
+   - *Search:* `"golang os.MkdirAll filepath.Dir"`
+3. **`validation.go` — `BUG #3` (Ignored encode error):** In `writeJSON`, check the error from `json.NewEncoder(w).Encode(data)` and log it with `log.Printf` instead of `_ =`.
+   - *Search:* `"golang log.Printf error"`
+4. **`validation.go` — `BUG #4` (Date order):** In `calculateNights`, reject `check_out <= check_in` using `!out.After(in)`.
    - *Search:* `"golang time.Time After"`
-2. **`validation.go` — `TODO #2` (`validateBooking`):** Reject empty `GuestName` with `strings.TrimSpace(req.GuestName) == ""`.
+5. **`validation.go` — `BUG #5` (Empty guest name):** In `validateBooking`, reject blank names using `strings.TrimSpace(req.GuestName) == ""`.
    - *Search:* `"golang strings.TrimSpace"`
-3. **`rooms.go` — `TODO #3` (`handleRooms`):** Filter rooms by `?available=true` or `false` (`r.URL.Query().Get("available")`, `strconv.ParseBool`). Return `400` on invalid values, and initialize `filtered := []Room{}` (not `nil`).
-   - *Search:* `"golang r.URL.Query().Get"`, `"golang strconv.ParseBool"`
-4. **`bookings.go` — `TODO #4` (`POST /api/bookings`):** Decode with `readJSON` (`400` on error), validate with `validateBooking` (`400`), check room (`404` / `409`), generate ID with `fmt.Sprintf("BK-%03d", len(s.Bookings)+1)`, set `room.Available = false`, call `s.Save()` (`500` on error), return `201 Created`.
-   - *Search:* `"golang http.StatusCreated"`, `"golang json.NewDecoder error"`
-5. **`bookings.go` — `TODO #5` (`GET /api/bookings/{id}`):** Extract ID with `strings.TrimPrefix(r.URL.Path, "/api/bookings/")` (`400` if empty, `404` if missing), return `200 OK`.
-   - *Search:* `"golang strings.TrimPrefix"`
-6. **`bookings.go` — `TODO #6` (`DELETE /api/bookings/{id}`):** Return `409 Conflict` if already cancelled, otherwise set `Status = "cancelled"`, free the room (`room.Available = true`), call `s.Save()`, and return `200 OK`.
+6. **`rooms.go` — `BUG #6` (Bad query param & `null` JSON):** In `handleRooms`, return `400 Bad Request` if `strconv.ParseBool` fails (e.g. `?available=maybe`), and change `var filtered []Room` to `filtered := []Room{}` so empty results return `[]` instead of `null`.
+   - *Search:* `"golang strconv.ParseBool"`, `"golang empty slice json null"`
+7. **`bookings.go` — `BUG #7` (Decoder error & double-booking):** In `handleBookings`, handle the error from `readJSON(r, &req)` (`400 Bad Request`) instead of `_ =`, and reject unavailable rooms (`!room.Available`) with `409 Conflict` (`http.StatusConflict`).
+   - *Search:* `"golang json.NewDecoder error"`, `"golang http.StatusConflict"`
+8. **`bookings.go` — `BUG #8` (Cancel edge cases):** In `handleBookingByID` (`DELETE`), reject already-cancelled bookings (`booking.Status == "cancelled"`) with `409 Conflict`, and free the room (`room.Available = true`) using `s.findRoom(booking.RoomNumber)` before calling `s.Save()`.
 
 ---
 
