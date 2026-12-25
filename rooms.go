@@ -39,9 +39,13 @@ func (s *Store) handleRooms(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	wantAvail, _ := strconv.ParseBool(availParam)
+	wantAvail, err := strconv.ParseBool(availParam)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "available must be true or false")
+		return
+	}
 
-	var filtered []Room
+	filtered := []Room{}
 	for _, room := range s.Rooms {
 		if room.Available == wantAvail {
 			filtered = append(filtered, room)

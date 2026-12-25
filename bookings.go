@@ -24,7 +24,10 @@ func (s *Store) handleBookings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req BookingRequest
-	_ = readJSON(r, &req)
+	if err := readJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
 
 	nights, err := validateBooking(req)
 	if err != nil {
@@ -35,6 +38,10 @@ func (s *Store) handleBookings(w http.ResponseWriter, r *http.Request) {
 	room := s.findRoom(req.RoomNumber)
 	if room == nil {
 		writeError(w, http.StatusNotFound, "room not found")
+		return
+	}
+	if !room.Available {
+		writeError(w, http.StatusConflict, "room is not available")
 		return
 	}
 

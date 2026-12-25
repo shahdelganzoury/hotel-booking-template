@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -11,7 +13,9 @@ import (
 func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(data)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Printf("writeJSON encode error: %v", err)
+	}
 }
 
 // writeError sends a consistent JSON error response: {"error": "..."}.
@@ -34,10 +38,16 @@ func calculateNights(checkIn, checkOut string) (int, error) {
 	if err != nil {
 		return 0, errors.New("invalid check_out date (use YYYY-MM-DD)")
 	}
+	if !out.After(in) {
+		return 0, errors.New("check_out must be after check_in")
+	}
 	return int(out.Sub(in).Hours() / 24), nil
 }
 
 // validateBooking checks the booking request fields and returns the number of nights.
 func validateBooking(req BookingRequest) (int, error) {
+	if strings.TrimSpace(req.GuestName) == "" {
+		return 0, errors.New("guest_name is required")
+	}
 	return calculateNights(req.CheckIn, req.CheckOut)
 }

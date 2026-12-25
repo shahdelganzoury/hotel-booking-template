@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"log"
 	"os"
+	"path/filepath"
 )
 
 // Store holds all rooms and bookings in memory and saves them to disk.
 type Store struct {
-	FilePath string
+	FilePath string    `json:"-"`
 	Rooms    []Room    `json:"rooms"`
 	Bookings []Booking `json:"bookings"`
 }
@@ -28,6 +29,9 @@ func NewStore(filePath string) *Store {
 
 // Save writes rooms and bookings to s.FilePath as formatted JSON.
 func (s *Store) Save() error {
+	if err := os.MkdirAll(filepath.Dir(s.FilePath), 0755); err != nil {
+		return err
+	}
 	data, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return err
